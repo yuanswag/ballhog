@@ -30,16 +30,21 @@ app.use(helmet({
 }));
 app.use(express.json({ limit: '10kb' }));
 
-const store = new MySQLStore({
+const mysqlCallback = require('mysql2');
+const sessionPool = mysqlCallback.createPool({
   host: process.env.DB_HOST || 'localhost',
   port: Number(process.env.DB_PORT) || 3306,
   user: process.env.DB_USER,
   password: process.env.DB_PASSWORD,
   database: process.env.DB_NAME || 'ballhog',
   ssl: process.env.DB_SSL === 'true' ? { minVersion: 'TLSv1.2', rejectUnauthorized: true } : undefined,
+  connectionLimit: 3,
+});
+
+const store = new MySQLStore({
   createDatabaseTable: true,
   expiration: 2 * 60 * 60 * 1000,
-});
+}, sessionPool);
 
 app.use(session({
   name: 'ballhog.sid',
